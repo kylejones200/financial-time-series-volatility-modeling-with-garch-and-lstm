@@ -4,6 +4,17 @@ Generated script to create Tufte-style visualizations
 """
 import logging
 
+
+def load_config(config_path=None):
+    """Load configuration from YAML file."""
+    if config_path is None:
+        config_path = Path(__file__).parent / 'config.yaml'
+    if not config_path.exists():
+        return {}
+    with open(config_path) as _f:
+        import yaml as _yaml
+        return _yaml.safe_load(_f) or {}
+
 logger = logging.getLogger(__name__)
 
 
@@ -13,7 +24,7 @@ import matplotlib.pyplot as plt
 from pathlib import Path
 
 # Set random seeds
-np.random.seed(42)
+np.random.seed(config.get('data', {}).get('seed', 42))
 try:
     import tensorflow as tf
     tf.random.set_seed(42)
@@ -75,6 +86,7 @@ plt.savefig = savefig_tufte
 
 # Code block 2
 from arch import arch_model
+import yaml
 
 # GARCH(1,1) model
 garch_model = arch_model(returns, vol='Garch', p=1, q=1)
