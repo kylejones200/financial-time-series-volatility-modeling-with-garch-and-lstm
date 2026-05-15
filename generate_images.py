@@ -2,31 +2,37 @@
 """
 Generated script to create Tufte-style visualizations
 """
-import signalplot
+
 import logging
+
+import signalplot
 
 
 def load_config(config_path=None):
     """Load configuration from YAML file."""
     if config_path is None:
-        config_path = Path(__file__).parent / 'config.yaml'
+        config_path = Path(__file__).parent / "config.yaml"
     if not config_path.exists():
         return {}
     with open(config_path) as _f:
         import yaml as _yaml
+
         return _yaml.safe_load(_f) or {}
+
 
 logger = logging.getLogger(__name__)
 
 
-import numpy as np
-import matplotlib.pyplot as plt
 from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
 
 # Set random seeds
 np.random.seed(42)
 try:
     import tensorflow as tf
+
     tf.random.set_seed(42)
 except ImportError:
     tf = None
@@ -34,7 +40,7 @@ except Exception:
     tf = None
 
 # Tufte-style configuration
-signalplot.apply(font_family='serif')
+signalplot.apply(font_family="serif")
 
 images_dir = Path("images")
 images_dir.mkdir(exist_ok=True)
@@ -42,12 +48,14 @@ images_dir.mkdir(exist_ok=True)
 # Update all savefig calls to use images_dir
 original_savefig = plt.savefig
 
+
 def savefig_tufte(filename, **kwargs):
     """Wrapper to save figures in images directory with Tufte style"""
-    if not str(filename).startswith('/') and not str(filename).startswith('images/'):
+    if not str(filename).startswith("/") and not str(filename).startswith("images/"):
         filename = images_dir / filename
     original_savefig(filename, **kwargs)
     logger.info(f"Saved: {filename}")
+
 
 plt.savefig = savefig_tufte
 
@@ -58,14 +66,12 @@ plt.savefig = savefig_tufte
 # Calculate implied prices or use external price data
 
 
-
 # Code block 2
 from arch import arch_model
 
 # GARCH(1,1) model
-garch_model = arch_model(returns, vol='Garch', p=1, q=1)
+garch_model = arch_model(returns, vol="Garch", p=1, q=1)
 garch_fitted = garch_model.fit()
-
 
 
 # Code block 3
@@ -74,12 +80,10 @@ garch_fitted = garch_model.fit()
 # Multi-step ahead forecasting
 
 
-
 # Code block 4
 # Value at Risk (VaR) calculation
 # Expected Shortfall (ES)
 # Portfolio optimization
-
 
 
 logger.info("All images generated successfully!")
