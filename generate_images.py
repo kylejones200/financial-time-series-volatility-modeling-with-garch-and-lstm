@@ -19,7 +19,6 @@ def load_config(config_path=None):
 logger = logging.getLogger(__name__)
 
 
-import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from pathlib import Path
@@ -62,7 +61,6 @@ plt.savefig = savefig_tufte
 
 # Code block 2
 from arch import arch_model
-import yaml
 
 # GARCH(1,1) model
 garch_model = arch_model(returns, vol='Garch', p=1, q=1)
