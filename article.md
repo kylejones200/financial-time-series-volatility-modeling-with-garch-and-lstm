@@ -6,7 +6,7 @@
 
 Energy markets are volatile. Prices spike on cold snaps, pipeline disruptions, and demand shocks. Utilities, traders, and risk managers need to quantify that volatility, not just describe it. The question is not where prices are headed, but how much they might move.
 
-Two approaches dominate this problem: GARCH models, the classical econometric standard, and LSTM networks, which can capture nonlinear dynamics that GARCH misses. Both are implemented here on Oklahoma energy price data.
+Two approaches dominate this problem: GARCH models, the classical econometric standard, and LSTM networks, which can capture nonlinear dynamics that GARCH misses. Both are implemented here on daily Henry Hub natural gas spot prices from FRED.
 
 ## Why Volatility Matters
 
@@ -16,15 +16,17 @@ Volatility is not constant. It clusters: large moves follow large moves. GARCH w
 
 ## The Data
 
-Returns are calculated as log differences of Oklahoma production price totals:
+Returns are calculated as log differences of daily Henry Hub natural gas spot prices (`DHHNGSP` on FRED, dollars per MMBtu). No API key is required—`pandas_datareader` pulls the series directly:
 
 ```python
 import numpy as np
-import pandas as pd
+import pandas_datareader.data as web
 
-prices = pd.read_parquet("pr_OK.parquet")["value"]
+prices = web.DataReader("DHHNGSP", "fred", start="2010-01-01").squeeze("columns").dropna()
 returns = np.log(prices / prices.shift(1)).dropna() * 100  # in percent
 ```
+
+Set `data.source: parquet` in `config.yaml` to use the bundled annual EIA file instead.
 
 Log returns are stationary and approximately normally distributed, which is what GARCH requires and makes LSTM training more stable.
 

@@ -2,7 +2,7 @@
 __pycache__/
 *.py[cod]
 *$py.class
-# Secrets 
+# Secrets
 .env
 .env.*
 !.env.example
@@ -18,6 +18,12 @@ venv/
 *.egg-info/
 dist/
 build/
+# uv
+.python-version
+# Generated outputs (keep directory layout)
+outputs/**
+!outputs/figures/
+!outputs/figures/.gitkeep
 # Jupyter
 .ipynb_checkpoints/
 # Node (if used)

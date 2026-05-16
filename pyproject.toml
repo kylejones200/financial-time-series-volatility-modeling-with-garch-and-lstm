@@ -1,0 +1,39 @@
+[project]
+name = "volatility-modeling"
+version = "0.1.0"
+description = "GARCH and LSTM volatility modeling for energy price series"
+readme = "article.md"
+requires-python = ">=3.11"
+dependencies = [
+    "arch>=6.0",
+    "matplotlib>=3.7",
+    "numpy>=1.24,<2.0",
+    "pandas>=2.0,<2.2",
+    "pandas-datareader>=0.10.0",
+    "pyarrow>=14.0",
+    "pyyaml>=6.0",
+    "scikit-learn>=1.3",
+    "scipy>=1.11",
+    "signalplot>=0.1",
+    "torch>=2.0",
+]
+
+[project.optional-dependencies]
+tensorflow = ["tensorflow>=2.15"]
+
+[project.scripts]
+volatility-run = "volatility_modeling.runner:main"
+volatility-garch = "volatility_modeling.garch:main"
+volatility-lstm-torch = "volatility_modeling.lstm_torch:main"
+volatility-lstm-tf = "volatility_modeling.lstm_tf:main"
+volatility-figures = "volatility_modeling.figures:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/volatility_modeling"]
+
+[tool.uv]
+package = true
