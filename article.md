@@ -1,22 +1,22 @@
 # Financial Time Series Volatility Modeling with GARCH and LSTM
 
-*Comparing classical and deep learning approaches to energy price risk*
+*Classical econometrics vs. deep learning for energy price risk*
 
 ---
 
-Energy markets are volatile. Prices spike on cold snaps, pipeline disruptions, and demand shocks. Utilities, traders, and risk managers need to quantify that volatility — not just describe it qualitatively, but forecast how much prices might swing over the next week or month.
+Energy markets are volatile. Prices spike on cold snaps, pipeline disruptions, and demand shocks. Utilities, traders, and risk managers need to quantify that volatility, not just describe it. The question is not where prices are headed, but how much they might move.
 
-Two approaches dominate this problem: GARCH models, which are the classical econometric standard, and LSTM networks, which capture nonlinear dynamics that GARCH misses. This article implements both on Oklahoma energy price data and compares their strengths.
+Two approaches dominate this problem: GARCH models, the classical econometric standard, and LSTM networks, which can capture nonlinear dynamics that GARCH misses. Both are implemented here on Oklahoma energy price data.
 
-## Why Volatility Modeling Matters
+## Why Volatility Matters
 
-A point forecast — "natural gas will be $3.20/MMBtu next month" — is useful but incomplete. Risk managers need to know the uncertainty around that forecast. Value at Risk (VaR), option pricing, and hedging decisions all require a model of how much prices can move, not just where they are headed.
+A point forecast is useful but incomplete. "Natural gas will be $3.20/MMBtu next month" tells you a direction. It does not tell you the uncertainty around that number. Value at Risk, option pricing, and hedging decisions all require a model of how much prices can move, not just where they land.
 
-Volatility is not constant. It clusters: high-volatility periods follow high-volatility periods. GARCH was built specifically to model this. LSTM can learn the same clustering pattern from data, without specifying the functional form.
+Volatility is not constant. It clusters: large moves follow large moves. GARCH was built specifically for this. An LSTM can learn the same clustering pattern from data, without requiring a parametric specification.
 
 ## The Data
 
-We use energy price data derived from Oklahoma production and consumption records. Returns are calculated as log differences:
+Returns are calculated as log differences of Oklahoma production price totals:
 
 ```python
 import numpy as np
@@ -26,9 +26,9 @@ prices = pd.read_parquet("pr_OK.parquet")["value"]
 returns = np.log(prices / prices.shift(1)).dropna() * 100  # in percent
 ```
 
-Log returns are stationary and approximately normally distributed — a requirement for GARCH and a useful property for LSTM training.
+Log returns are stationary and approximately normally distributed, which is what GARCH requires and makes LSTM training more stable.
 
-## GARCH(1,1): The Econometric Standard
+## GARCH(1,1)
 
 GARCH(1,1) models today's variance as a function of yesterday's squared return (the ARCH term) and yesterday's variance (the GARCH term):
 
@@ -46,36 +46,31 @@ print(result.summary())
 conditional_vol = result.conditional_volatility
 ```
 
-Key outputs to check:
-- **α + β** — volatility persistence. Values near 1.0 indicate long-memory volatility, common in energy markets.
-- **ω** — the long-run variance floor. As α + β → 1, the long-run mean variance approaches ω / (1 - α - β).
-- **Residual diagnostics** — plot squared standardized residuals. If ARCH effects remain, the model is misspecified.
+Three things to check in the output:
 
-For energy data, a typical GARCH(1,1) fit might show α ≈ 0.15, β ≈ 0.80, giving persistence of 0.95 — shocks take roughly 20 periods to decay to half their original impact.
+- **α + β:** volatility persistence. Values near 1.0 mean long-memory volatility, common in energy markets.
+- **ω:** the long-run variance floor. As α + β approaches 1, the long-run mean variance approaches ω / (1 - α - β).
+- **Residual diagnostics:** plot squared standardized residuals. Remaining autocorrelation means the model is misspecified.
 
-## GARCH Extensions for Asymmetry
+A typical fit on energy data shows α ≈ 0.15, β ≈ 0.80. Persistence of 0.95 means shocks take roughly 20 periods to decay to half their original impact.
 
-Standard GARCH treats positive and negative shocks symmetrically. In practice, price drops often spike volatility more than price increases. GJR-GARCH adds an asymmetry term:
+## Handling Asymmetric Shocks
+
+Standard GARCH treats positive and negative shocks the same way. Price drops, in practice, spike volatility harder than equivalent price increases. GJR-GARCH adds an asymmetry term to account for this. The Student-t distribution handles fat tails that are common in energy returns, where extreme moves are more frequent than a normal distribution predicts:
 
 ```python
 gjr_model = arch_model(returns, vol='Garch', p=1, o=1, q=1, dist='t')
 gjr_result = gjr_model.fit(disp='off')
 ```
 
-Using a Student-t distribution (`dist='t'`) instead of normal handles the fat tails common in energy returns — extreme moves are more frequent than a normal distribution predicts.
+## LSTM
 
-## LSTM for Volatility Prediction
-
-LSTM models volatility differently: instead of specifying a parametric variance equation, the network learns the relationship between past returns and future volatility from data.
-
-Use squared returns as the volatility target (a simple proxy for realized variance):
+An LSTM does not specify a parametric variance equation. The network learns the relationship between past returns and future volatility directly from data. Squared returns serve as a simple proxy for realized variance:
 
 ```python
 import tensorflow as tf
-from tensorflow.keras.layers import LSTM, Dense, Dropout
 from sklearn.preprocessing import MinMaxScaler
 
-# Create sequences: past n returns → next period's squared return
 def make_sequences(series, n_lags=20):
     X, y = [], []
     for i in range(n_lags, len(series)):
@@ -88,11 +83,11 @@ scaled = scaler.fit_transform(returns.values.reshape(-1, 1)).flatten()
 X, y = make_sequences(scaled, n_lags=20)
 
 model = tf.keras.Sequential([
-    LSTM(64, input_shape=(20, 1), return_sequences=True),
-    Dropout(0.2),
-    LSTM(32),
-    Dropout(0.2),
-    Dense(1)
+    tf.keras.layers.LSTM(64, input_shape=(20, 1), return_sequences=True),
+    tf.keras.layers.Dropout(0.2),
+    tf.keras.layers.LSTM(32),
+    tf.keras.layers.Dropout(0.2),
+    tf.keras.layers.Dense(1)
 ])
 model.compile(optimizer='adam', loss='mse')
 model.fit(X[..., np.newaxis], y, epochs=50, batch_size=32, validation_split=0.2, verbose=0)
@@ -102,17 +97,17 @@ model.fit(X[..., np.newaxis], y, epochs=50, batch_size=32, validation_split=0.2,
 
 | Model | Strengths | Weaknesses |
 |---|---|---|
-| GARCH(1,1) | Interpretable, fast, well-understood uncertainty | Assumes parametric variance form, symmetric shocks |
-| GJR-GARCH | Handles asymmetric shocks, fat tails | Still parametric, sensitive to distribution choice |
-| LSTM | Captures nonlinear patterns, no structural assumption | Black box, needs more data, harder to calibrate |
+| GARCH(1,1) | Interpretable, fast, testable assumptions | Parametric form, symmetric shocks only |
+| GJR-GARCH | Asymmetric shocks, fat tails | Still parametric, sensitive to distribution choice |
+| LSTM | No structural assumption, captures nonlinear patterns | Opaque, needs more data, harder to calibrate |
 
-In practice: **start with GARCH**. It is fast to fit, has well-understood uncertainty properties, and its assumptions are testable (ARCH LM test on residuals). Move to LSTM when residual ARCH effects remain after GARCH, when you have enough data for training (at least several hundred observations), and when nonlinear structure is visible in the autocorrelation of squared residuals.
+Start with GARCH. Its assumptions are testable and it runs fast. If the ARCH LM test on residuals rejects after fitting, move to GJR-GARCH with Student-t errors. Bring in LSTM only when substantial nonlinear structure remains after that and you have several hundred or more observations to train on.
 
-## Risk Management Applications
+## Risk Management
 
-Once you have a volatility forecast, you can compute:
+A volatility forecast feeds directly into risk metrics.
 
-**Value at Risk (VaR)** — the loss not exceeded with probability p over horizon h:
+**Value at Risk** is the loss not exceeded with probability p:
 
 ```python
 from scipy import stats
@@ -122,16 +117,14 @@ var_95 = returns.mean() - stats.norm.ppf(0.95) * vol_forecast
 print(f"1-day 95% VaR: {var_95:.3f}%")
 ```
 
-**Expected Shortfall (ES)** — the average loss beyond the VaR threshold, which gives a fuller picture of tail risk:
+**Expected Shortfall** is the average loss beyond the VaR threshold, a more complete picture of tail risk:
 
 ```python
 es_95 = returns.mean() - (stats.norm.pdf(stats.norm.ppf(0.95)) / 0.05) * vol_forecast
 ```
 
-**Portfolio hedging** — a volatility forecast informs how much of a position to hedge. Higher forecast volatility → larger hedge ratio to maintain constant dollar risk exposure.
+**Hedge ratios** scale with forecast volatility. Higher forecast volatility means a larger hedge position to hold constant dollar risk exposure.
 
-## Key Takeaways
+---
 
-GARCH is not old-fashioned. It is interpretable, fast, and its assumptions are testable in a way that LSTM's are not. The ARCH LM test on residuals tells you directly whether the model captured the volatility dynamics — you get a clear signal when to upgrade. LSTM gives you no equivalent diagnostic.
-
-The practical workflow: fit GARCH(1,1), run the ARCH LM test on squared standardized residuals. If the test rejects — there are still autocorrelated residuals — try GJR-GARCH with Student-t errors. If substantial nonlinear structure persists after that, then bring in LSTM. Most energy time series do not require the LSTM step. The ones that do tend to have structural breaks, multiple regime-switching dynamics, or highly nonlinear relationships to external drivers like weather or geopolitical events.
+GARCH is not old-fashioned. It is interpretable, fast, and its assumptions are testable in a way that LSTM's are not. The ARCH LM test tells you directly whether the model captured the volatility dynamics. LSTM gives you no equivalent diagnostic. That is not a minor difference.
