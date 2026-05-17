@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import torch
-import torch.nn as nn
-from torch.utils.data import DataLoader, TensorDataset
 import argparse
 import logging
 from pathlib import Path
@@ -24,60 +21,6 @@ from volatility_modeling.paths import DEFAULT_CONFIG_PATH
 logger = logging.getLogger(__name__)
 
 
-class _LSTMForecaster(nn.Module):
-    """LSTM forecaster (auto-generated PyTorch replacement for Keras Sequential)."""
-    def __init__(self, n_features: int, hidden: int = 64, output_size: int = 1,
-                 n_layers: int = 2, dropout: float = 0.0):
-        super().__init__()
-        self.lstm = nn.LSTM(n_features, hidden, num_layers=n_layers,
-                            batch_first=True, dropout=dropout if n_layers > 1 else 0)
-        self.drop = nn.Dropout(dropout)
-        self.fc = nn.Linear(hidden, output_size)
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        out, _ = self.lstm(x)
-        return self.fc(self.drop(out[:, -1, :]))
-
-def _train_torch(model: nn.Module, X_train, y_train, *,
-                 epochs: int = 50, batch_size: int = 32,
-                 lr: float = 0.001, validation_split: float = 0.2,
-                 patience: int = 15) -> nn.Module:
-    """Standard training loop replacing  + model.fit()."""
-    X_t = torch.FloatTensor(X_train)
-    y_t = torch.FloatTensor(y_train)
-    if y_t.dim() == 1:
-        y_t = y_t.unsqueeze(1)
-    n_val = max(1, int(len(X_t) * validation_split))
-    X_val, y_val = X_t[-n_val:], y_t[-n_val:]
-    X_tr, y_tr = X_t[:-n_val], y_t[:-n_val]
-    loader = DataLoader(TensorDataset(X_tr, y_tr), batch_size=batch_size, shuffle=True)
-    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
-    criterion = nn.MSELoss()
-    best, wait = float("inf"), 0
-    for _ in range(epochs):
-        model.train()
-        for xb, yb in loader:
-            optimizer.zero_grad()
-            criterion(model(xb), yb).backward()
-            optimizer.step()
-        model.eval()
-        with torch.no_grad():
-            val_loss = criterion(model(X_val), y_val).item()
-        if val_loss < best:
-            best, wait = val_loss, 0
-        else:
-            wait += 1
-            if wait >= patience:
-                break
-    return model
-
-
-def _predict_torch(model: nn.Module, X_test) -> "np.ndarray":
-    """Replace model.predict()."""
-    model.eval()
-    with torch.no_grad():
-        return model(torch.FloatTensor(X_test)).numpy()
-
 def run(config_path: Path | str | None = None) -> dict[str, Any]:
     """Train Keras LSTM; settings from config.yaml lstm section."""
     try:
@@ -92,7 +35,7 @@ def run(config_path: Path | str | None = None) -> dict[str, Any]:
     lcfg = cfg.get("lstm") or {}
     seed = (cfg.get("data") or {}).get("seed")
     if seed is not None:
-        torch.manual_seed(int(seed))
+        tf.random.set_seed(int(seed))
         np.random.seed(int(seed))
 
     n_lags = int(lcfg.get("n_lags", 20))
@@ -110,16 +53,24 @@ def run(config_path: Path | str | None = None) -> dict[str, Any]:
     scaled = scaler.fit_transform(returns.values.reshape(-1, 1)).flatten()
     X, y = make_sequences(scaled, n_lags=n_lags)
 
-    model = Sequential(
+    model = tf.keras.Sequential(
         [
-            nn.LSTM(h1, input_shape=(n_lags, 1), return_sequences=True),
-            nn.Dropout(dropout),
-            nn.LSTM(h2),
-            nn.Dropout(dropout),
-            nn.Dense(1),
+            tf.keras.layers.LSTM(h1, input_shape=(n_lags, 1), return_sequences=True),
+            tf.keras.layers.Dropout(dropout),
+            tf.keras.layers.LSTM(h2),
+            tf.keras.layers.Dropout(dropout),
+            tf.keras.layers.Dense(1),
         ]
     )
-        history = _train_torch(model, X[..., np.newaxis])
+    model.compile(optimizer=optimizer, loss="mse")
+    history = model.fit(
+        X[..., np.newaxis],
+        y,
+        epochs=epochs,
+        batch_size=batch_size,
+        validation_split=validation_split,
+        verbose=verbose,
+    )
     val_loss = float(min(history.history["val_loss"]))
     logger.info("Final validation MSE: %.6f", val_loss)
 
