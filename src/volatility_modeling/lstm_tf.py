@@ -47,12 +47,10 @@ def run(config_path: Path | str | None = None) -> dict[str, Any]:
     validation_split = float(lcfg.get("validation_split", 0.2))
     verbose = int(lcfg.get("verbose", 0))
     optimizer = str(lcfg.get("optimizer", "adam"))
-
     returns = load_returns(config_path)
     scaler = MinMaxScaler()
     scaled = scaler.fit_transform(returns.values.reshape(-1, 1)).flatten()
     X, y = make_sequences(scaled, n_lags=n_lags)
-
     model = tf.keras.Sequential(
         [
             tf.keras.layers.LSTM(h1, input_shape=(n_lags, 1), return_sequences=True),
@@ -73,7 +71,6 @@ def run(config_path: Path | str | None = None) -> dict[str, Any]:
     )
     val_loss = float(min(history.history["val_loss"]))
     logger.info("Final validation MSE: %.6f", val_loss)
-
     return {
         "model": model,
         "history": history.history,

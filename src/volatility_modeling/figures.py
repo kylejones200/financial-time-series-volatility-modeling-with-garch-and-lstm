@@ -49,22 +49,18 @@ def plot_garch_volatility(
     fmt = str(out_cfg.get("figure_format", "png"))
     filename = out_cfg.get("garch_volatility_chart", "garch_volatility.png")
     out_path = figures_dir / filename
-
     returns = load_returns(path)
     if garch_result is None:
         garch_result = garch.run(path)
     cond_vol = garch_result["conditional_volatility"]
-
     fig, axes = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
     axes[0].plot(returns.index, returns.values, linewidth=0.6, color="#333333")
     axes[0].set_ylabel("Returns (%)")
     axes[0].set_title("Daily log returns")
-
     axes[1].plot(cond_vol.index, cond_vol.values, linewidth=0.6, color="#333333")
     axes[1].set_ylabel("Conditional σ")
     axes[1].set_xlabel("Date")
     axes[1].set_title("GARCH(1,1) conditional volatility")
-
     fig.tight_layout()
     fig.savefig(out_path, dpi=dpi, format=fmt, bbox_inches="tight")
     plt.close(fig)

@@ -93,7 +93,6 @@ def load_prices(config_path: Path | None = None) -> pd.Series:
     cfg = load_config(config_path)
     data_cfg = cfg.get("data") or {}
     source = str(data_cfg.get("source", "fred")).lower()
-
     if source == "fred":
         fred_cfg = data_cfg.get("fred") or {}
         return load_fred_prices(
@@ -116,7 +115,9 @@ def load_returns(config_path: Path | None = None) -> pd.Series:
     return np.log(prices / prices.shift(1)).dropna() * 100
 
 
-def make_sequences(series: np.ndarray, n_lags: int = 20) -> tuple[np.ndarray, np.ndarray]:
+def make_sequences(
+    series: np.ndarray, n_lags: int = 20
+) -> tuple[np.ndarray, np.ndarray]:
     """Lag windows of scaled returns -> squared return targets (LSTM volatility proxy)."""
     X, y = [], []
     for i in range(n_lags, len(series)):

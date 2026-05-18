@@ -31,7 +31,6 @@ def run_all(
 ) -> dict[str, Any]:
     """
     Execute enabled pipelines from config.
-
     Returns a dict of pipeline name -> return value from each ``run()`` function.
     """
     path = Path(config_path) if config_path else DEFAULT_CONFIG_PATH
@@ -43,9 +42,7 @@ def run_all(
 
     run_cfg = cfg.get("run") or {}
     _apply_seed(cfg)
-
     results: dict[str, Any] = {}
-
     if run_cfg.get("garch", False):
         logger.info("Running GARCH pipeline")
         from volatility_modeling import garch

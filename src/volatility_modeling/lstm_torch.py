@@ -56,16 +56,13 @@ def train_lstm(
 ) -> float:
     X_t = torch.as_tensor(X[..., np.newaxis], dtype=torch.float32)
     y_t = torch.as_tensor(y, dtype=torch.float32).unsqueeze(1)
-
     n_val = max(1, int(len(X_t) * validation_split))
     X_val, y_val = X_t[-n_val:], y_t[-n_val:]
     X_tr, y_tr = X_t[:-n_val], y_t[:-n_val]
-
     loader = DataLoader(TensorDataset(X_tr, y_tr), batch_size=batch_size, shuffle=True)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     criterion = nn.MSELoss()
     val_loss = float("nan")
-
     for _ in range(epochs):
         model.train()
         for xb, yb in loader:
@@ -94,12 +91,10 @@ def run(config_path: Path | str | None = None) -> dict[str, Any]:
     epochs = int(lcfg.get("epochs", 50))
     batch_size = int(lcfg.get("batch_size", 32))
     validation_split = float(lcfg.get("validation_split", 0.2))
-
     returns = load_returns(config_path)
     scaler = MinMaxScaler()
     scaled = scaler.fit_transform(returns.values.reshape(-1, 1)).flatten()
     X, y = make_sequences(scaled, n_lags=n_lags)
-
     model = VolatilityLSTM(hidden=hidden, dropout=dropout)
     val_loss = train_lstm(
         model,
@@ -110,7 +105,6 @@ def run(config_path: Path | str | None = None) -> dict[str, Any]:
         validation_split=validation_split,
     )
     logger.info("Final validation MSE: %.6f", val_loss)
-
     return {
         "model": model,
         "scaler": scaler,

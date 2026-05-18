@@ -3,8 +3,10 @@ name = "volatility-modeling"
 version = "0.1.0"
 description = "GARCH and LSTM volatility modeling for energy price series"
 readme = "article.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
+    "pydantic>=2.10.0",
+    "pytest>=8.0",
     "arch>=6.0",
     "matplotlib>=3.7",
     "numpy>=1.24,<2.0",
@@ -37,3 +39,7 @@ packages = ["src/volatility_modeling"]
 
 [tool.uv]
 package = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

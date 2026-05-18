@@ -26,21 +26,17 @@ def run(config_path: Path | str | None = None) -> dict[str, Any]:
     gcfg = _garch_cfg(cfg)
     gjr_cfg = gcfg.get("gjr") or {}
     risk_cfg = gcfg.get("risk") or {}
-
     returns = load_returns(config_path)
     p, q = int(gcfg.get("p", 1)), int(gcfg.get("q", 1))
     dist = str(gcfg.get("dist", "normal"))
     disp = gcfg.get("disp", "off")
-
     model = arch_model(returns, vol="Garch", p=p, q=q, dist=dist)
     result = model.fit(disp=disp)
     logger.info("\n%s", result.summary())
-
     out: dict[str, Any] = {
         "garch_result": result,
         "conditional_volatility": result.conditional_volatility,
     }
-
     if gjr_cfg.get("enabled", True):
         o = int(gjr_cfg.get("o", 1))
         gjr_dist = str(gjr_cfg.get("dist", "t"))
@@ -55,7 +51,6 @@ def run(config_path: Path | str | None = None) -> dict[str, Any]:
     z = stats.norm.ppf(var_level)
     var = returns.mean() - z * vol_forecast
     es = returns.mean() - (stats.norm.pdf(z) / (1 - var_level)) * vol_forecast
-
     logger.info("1-day %s VaR: %.3f%%", f"{var_level:.0%}", var)
     logger.info("1-day %s expected shortfall: %.3f%%", f"{var_level:.0%}", es)
     out.update(
