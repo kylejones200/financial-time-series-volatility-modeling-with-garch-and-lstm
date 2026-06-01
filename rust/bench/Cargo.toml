@@ -1,0 +1,13 @@
+[package]
+name = "financial_time_series_volatility_modeling_with_garch_and_lstm_bench"
+description = "Standalone Rust benchmark (no Python)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "bench"
+path = "src/main.rs"
+
+[dependencies]
+financial_time_series_volatility_modeling_with_garch_and_lstm_core = { path = "../core" }

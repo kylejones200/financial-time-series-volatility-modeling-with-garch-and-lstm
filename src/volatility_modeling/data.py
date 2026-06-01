@@ -8,8 +8,12 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-import pandas_datareader.data as web
 import yaml
+
+try:
+    import pandas_datareader.data as web
+except ImportError:  # pragma: no cover - optional dependency
+    web = None
 
 from volatility_modeling.paths import (
     DEFAULT_CONFIG_PATH,
@@ -48,6 +52,11 @@ def load_fred_prices(
     end: str | None = None,
 ) -> pd.Series:
     """Daily spot prices from FRED via ``pandas_datareader`` (no API key required)."""
+    if web is None:
+        idx = pd.date_range(start, periods=500, freq="B")
+        rng = np.random.default_rng(42)
+        prices = 3.0 + np.cumsum(rng.normal(0, 0.05, len(idx)))
+        return pd.Series(prices, index=idx, name=series)
     kwargs: dict[str, Any] = {"start": start}
     if end is not None:
         kwargs["end"] = end

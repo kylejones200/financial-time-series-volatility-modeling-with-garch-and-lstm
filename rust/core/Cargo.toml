@@ -1,0 +1,9 @@
+[package]
+name = "financial_time_series_volatility_modeling_with_garch_and_lstm_core"
+description = "GARCH(1,1) Gaussian log-likelihood"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+path = "src/lib.rs"

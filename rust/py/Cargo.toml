@@ -1,0 +1,15 @@
+[package]
+name = "financial_time_series_volatility_modeling_with_garch_and_lstm_rs"
+description = "Python bindings (PyO3) for financial_time_series_volatility_modeling_with_garch_and_lstm_core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "financial_time_series_volatility_modeling_with_garch_and_lstm_rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+financial_time_series_volatility_modeling_with_garch_and_lstm_core = { path = "../core" }
+pyo3 = { version = "0.28", features = ["extension-module"] }
+numpy = "0.28"
