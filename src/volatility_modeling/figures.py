@@ -13,18 +13,15 @@ from volatility_modeling import garch
 from volatility_modeling.data import configure_logging, load_config, load_returns
 from volatility_modeling.paths import DEFAULT_CONFIG_PATH, resolve_project_path
 
+plt.style.use(Path(__file__).with_name("article.mplstyle"))
+
 logger = logging.getLogger(__name__)
 
 
 def _setup_plot_style(cfg: dict[str, Any]) -> None:
     out = cfg.get("output") or {}
     font = out.get("font_family", "serif")
-    try:
-        import signalplot
-
-        signalplot.apply(font_family=font)
-    except ImportError:
-        plt.rcParams.update({"font.family": font})
+    plt.rcParams.update({"font.family": font})
 
 
 def _figures_dir(cfg: dict[str, Any]) -> Path:
