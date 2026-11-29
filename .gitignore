@@ -18,12 +18,8 @@ venv/
 *.egg-info/
 dist/
 build/
-# uv
-.python-version
-# Generated outputs (keep directory layout)
-outputs/**
-!outputs/figures/
-!outputs/figures/.gitkeep
+.pytest_cache/
+.ruff_cache/
 # Jupyter
 .ipynb_checkpoints/
 # Node (if used)
